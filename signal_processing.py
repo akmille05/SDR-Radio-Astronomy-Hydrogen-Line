@@ -85,8 +85,9 @@ class SignalProc:
         )
     )
 
-    def power_spectrum(fft):
+    def power_spectrum(self, fft, power):
         power = 20*np.log10(np.abs(fft)+1e-12)
+        return power
 
     def average_spectrum(self, spectra):
         return np.mean(np.asarray(spectra), axis=0)
