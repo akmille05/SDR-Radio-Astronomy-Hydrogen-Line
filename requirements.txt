@@ -1,0 +1,5 @@
+pyhackrf
+numpy
+scipy
+matplotlib
+python-hackrf
