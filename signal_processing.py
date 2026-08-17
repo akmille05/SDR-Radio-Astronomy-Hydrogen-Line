@@ -16,11 +16,17 @@ class SignalProc:
         Initialize signal processing parameters.
         """
 
-        self.sample_rate = sample_rate
-        self.fft_size = fft_size
-        self.window_type = window_type
-        self.averaging = averaging
-        self.smoothing_window = smoothing_window
+        self.sample_rate = 2_000_000
+        self.fft_size = 4096
+        self.window_type = "hann"
+        self.averaging = 10
+        self.smoothing_window = 5
+
+        self.iq_samples = None
+        self.frequencies = None
+        self.fft_data = None
+        self.power_spectrum = None
+        self.noise_floor = None
 
     def frequency_resolution(self):
         return self.sample_rate / self.fft_size
@@ -60,19 +66,33 @@ class SignalProc:
             raise ValueError(f"Unsupported window type: {self.window_type}")
 
         window = windows[window_name](len(iq))
+        return iq * window
 
 
-    def fft(self, iq):
-        """
-        Perform a Fast Fourier Transform on the input data.
-        """
-        fft = np.fft.fftshift(np.fft.fft(iq))
+def fft(self, iq):
+    """
+    Perform FFT and return frequency axis, FFT data,
+    and power spectrum.
+    """
 
-        power = 20*np.log10(np.abs(fft) + 1e-12)
+    windowed_iq = self.apply_window(iq)
 
-        frequencies = np.fft.fftshift(
-            np.fft.fftfreq(len(iq), d=1/self.sample_rate)
+    fft_data = np.fft.fftshift(
+        np.fft.fft(windowed_iq, n=self.fft_size)
+    )
+
+    frequencies = np.fft.fftshift(
+        np.fft.fftfreq(
+            self.fft_size,
+            d=1 / self.sample_rate
         )
+    )
+
+    power = 20 * np.log10(
+        np.abs(fft_data) + 1e-12
+    )
+
+    return frequencies, fft_data, power
 
     def ifft(self, fft_data):
         return np.fft.ifft(np.fft.ifftshift(fft_data))
@@ -132,3 +152,27 @@ class SignalProc:
 
     def baseline_remove(self, spectrum):
         return spectrum - np.mean(spectrum)
+
+    def calculate_velocity(self, observed_frequency):
+        """
+        Calculate radial velocity from the observed hydrogen-line frequency.
+
+        Parameters
+        ----------
+        observed_frequency : float
+            Observed hydrogen-line frequency in Hz.
+
+        Returns
+        -------
+        float
+            Radial velocity in m/s.
+            Positive = receding
+            Negative = approaching
+        """
+
+        c = 299_792_458  # speed of light in m/s
+        rest_frequency = self.REST_FREQUENCY
+
+        velocity = c * (rest_frequency - observed_frequency) / rest_frequency
+
+        return velocity

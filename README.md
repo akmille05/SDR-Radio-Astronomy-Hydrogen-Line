@@ -31,6 +31,9 @@ RadioAstronomy/
 ├── demodulate_signal.py    # Signal demodulation (future expansion)
 ├── test_values.py          # Mock testing for our values
 ├── visualization.py  # Processes the spectrum
+├── calibration.py
+├── observation.py
+├── data_logger.py
 └── README.md
 ```
 
@@ -60,6 +63,7 @@ pip install -r requirements.txt
 
 Typical dependencies include:
 
+* pyhackrf
 * numpy
 * scipy
 * matplotlib
@@ -74,7 +78,7 @@ Connect the HackRF One and verify it is detected.
 Run the program:
 
 ```bash
-python main.py
+python visualization.py
 ```
 
 The program will:
@@ -99,10 +103,13 @@ HackRF One
 Receive IQ Samples
      │
      ▼
+SignalProc
+     |
+     ▼
 Remove DC Offset
      │
      ▼
-Window Function
+Apply Window
      │
      ▼
 Fast Fourier Transform (FFT)
@@ -112,6 +119,12 @@ Power Spectrum
      │
      ▼
 Spectrum Averaging
+     │
+     ▼
+IQ Correction
+     │
+     ▼
+Noise Estimation
      │
      ▼
 Hydrogen Peak Detection
